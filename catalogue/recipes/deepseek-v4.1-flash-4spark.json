@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "id": "deepseek-v4.1-flash-4spark",
+  "display_name": "DeepSeek V4.1 Flash",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "topology": "shard",
+  "nodes": 4,
+  "image": "eugr/spark-vllm-b12x@sha256:19ab778dd57f019c44caf5df91a671cf688923d1ca9fa8ce92be0c9acb46d215",
+  "port": 8001,
+  "source": {
+    "repo": "eugr/spark-vllm-docker",
+    "path": "recipes/4x-spark-cluster/deepseek-v4.1-flash.yaml",
+    "commit": "56c1c3ab150fa0dd1baaa9d4cf278b1ab69f6704",
+    "license": "MIT",
+    "format": "eugr-recipe",
+    "deviations": [
+      {
+        "kind": "model",
+        "setting": "model",
+        "upstream": "deepseek-ai/DeepSeek-V4.1-Flash",
+        "ours": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+        "why": "The 1017 checkpoint is the newer release of the same model, with the same architecture and size. It is the one measured here."
+      },
+      {
+        "kind": "flag",
+        "setting": "revision",
+        "ours": "08c8657f02291e11b6f6b63e0e16014f8e748518",
+        "why": "Pins the checkpoint that was measured, so a later push to the repo cannot change what this recipe serves."
+      },
+      {
+        "kind": "flag",
+        "setting": "max_num_seqs",
+        "upstream": "2",
+        "ours": "16",
+        "why": "Upstream's 2 is a single-user default. Total output grew at every step to 16 streams (48.7, 65.0, 92.3, 126.6, 171.9 tok/s at 1, 2, 4, 8, 16), and the agent bench still grew at 16 reviews."
+      },
+      {
+        "kind": "flag",
+        "setting": "max_model_len",
+        "upstream": "auto",
+        "ours": "131072",
+        "why": "The context the agent bench needs. At 131072 the KV cache holds 64 requests of full length, so a longer context is possible but was not measured."
+      },
+      {
+        "kind": "env",
+        "setting": "B12X_AUTOTUNE",
+        "ours": "0",
+        "why": "With autotune on, the first start tuned 72 of 2,705 kernels in 16 minutes, about 10 hours in all. Off, B12X uses its default kernel settings. Whether tuned kernels are faster was not measured."
+      }
+    ]
+  },
+  "args": [
+    "--revision",
+    "08c8657f02291e11b6f6b63e0e16014f8e748518",
+    "--dtype",
+    "bfloat16",
+    "--tensor-parallel-size",
+    "4",
+    "--load-format",
+    "b12x",
+    "--block-size",
+    "256",
+    "--enable-prefix-caching",
+    "--gpu-memory-utilization",
+    "0.87",
+    "--max-model-len",
+    "131072",
+    "--max-num-seqs",
+    "16",
+    "--max-num-batched-tokens",
+    "4096",
+    "--limit-mm-per-prompt",
+    "{\"image\":1}",
+    "--engram-config",
+    "{\"cpu_offload\":false,\"table_memory\":\"disk\"}",
+    "--linear-backend",
+    "b12x",
+    "--moe-backend",
+    "b12x",
+    "--attention-backend",
+    "b12x",
+    "--speculative-config",
+    "{\"method\":\"dspark\",\"num_speculative_tokens\":7,\"draft_tensor_parallel_size\":4,\"attention_backend\":\"B12X\",\"draft_sample_method\":\"probabilistic\",\"rejection_sample_method\":\"standard\",\"enable_adaptive_verification\":true}",
+    "--reasoning-parser",
+    "deepseek_v41",
+    "--tool-call-parser",
+    "deepseek_v41",
+    "--enable-auto-tool-choice"
+  ],
+  "env": {
+    "VLLM_ENABLE_ROCE_ALLREDUCE": "1",
+    "VLLM_ROCE_ALLREDUCE_MAX_SIZE": "2MB",
+    "B12X_COMPILE_WORKERS": "4",
+    "CUTE_DSL_ARCH": "sm_121a",
+    "VLLM_USE_V2_MODEL_RUNNER": "1",
+    "VLLM_USE_BREAKABLE_CUDAGRAPH": "1",
+    "VLLM_MXFP8_LM_HEAD": "1",
+    "B12X_AUTOTUNE": "0",
+    "HF_HUB_OFFLINE": "1",
+    "NCCL_IGNORE_CPU_AFFINITY": "1",
+    "NCCL_IB_DISABLE": "0",
+    "NCCL_IB_HCA": "$IB_IF",
+    "NCCL_SOCKET_IFNAME": "$IFACE_NAME",
+    "GLOO_SOCKET_IFNAME": "$IFACE_NAME",
+    "TP_SOCKET_IFNAME": "$IFACE_NAME",
+    "UCX_NET_DEVICES": "$IFACE_NAME",
+    "MN_IF_NAME": "$IFACE_NAME",
+    "OMPI_MCA_btl_tcp_if_include": "$IFACE_NAME",
+    "VLLM_HOST_IP": "$NODE_IP"
+  },
+  "verified": {
+    "date": "2026-11-30",
+    "hardware": "dgx_spark_gb10 x4",
+    "driver": "580.178.04 on two nodes, 580.159.03 on two",
+    "vllm_version": "0.1.dev21830+g8244d1c44.d20261102",
+    "load_seconds": 296,
+    "context": 131072,
+    "kv_tokens": 8391311,
+    "concurrency": 64.02,
+    "smoke": "get_weather tool call ok; real text single stream 59-79 tok/s with DSpark; random 1024/256: 48.6 tok/s at 1 stream, 165.9 tok/s total at 16; 32,768-token prompt first token 10.4 s",
+    "notes": [
+      "Launched with llm-helper 0.6.1-dev.a35bf19 'recipes launch' on four GB10s on one 200G switch, RoCE on both halves of QSFP port 0, with --host 127.0.0.1 as a profile override.",
+      "The checkpoint is 510.3 GB on disk on each node, two of its weight files 101.5 GB each. With the Engram tables on disk, the weights take 74.2 GiB of memory on each node.",
+      "The same flags under eugr's launch-cluster.sh gave 48.7 and 171.9 tok/s, and the agent bench (coder/solstice method, doc-check reviews) an interactive limit of 2 reviews and 1,072 turns per hour at 16 reviews, where all 16 slots were full.",
+      "At 16 reviews, 3 requests failed with HTTP 400 for being longer than the 131072 context.",
+      "DSpark accepted about 45% of draft tokens on real text."
+    ]
+  }
+}

@@ -226,6 +226,25 @@ func TestDeclarationFits(t *testing.T) {
 	}
 }
 
+// A different checkpoint is the right source only when the entry declares
+// that exact move: a declaration naming some other model must not hide it.
+func TestADeclaredModelMoveKeepsTheSource(t *testing.T) {
+	up := eugrRecipe{Model: "org/m"}
+	var e entry
+	e.Model = "org/m-1017"
+	if up.mismatch(e) == "" {
+		t.Error("an undeclared model change must be a wrong source")
+	}
+	e.Source.Deviations = []deviation{{Kind: "model", Setting: "model", Upstream: "org/other", Ours: "org/m-1017", Why: "newer"}}
+	if up.mismatch(e) == "" {
+		t.Error("a declaration for another upstream model must not match")
+	}
+	e.Source.Deviations[0].Upstream = "org/m"
+	if why := up.mismatch(e); why != "" {
+		t.Errorf("a declared model move is the right source, got %q", why)
+	}
+}
+
 // An entry we cannot parse is an entry whose differences nobody has seen, so
 // it has to show up in the exit code rather than in a line people skim past.
 func TestAnUncheckableSourceIsCounted(t *testing.T) {

@@ -248,8 +248,12 @@ func TestDeviationsMatchTheArgsTheyDescribe(t *testing.T) {
 				if d.Setting != strings.ToUpper(d.Setting) {
 					t.Errorf("%s: %q is declared as a config key but is not named like one", r.ID, d.Setting)
 				}
+			case DeviationModel:
+				if d.Setting != "model" || d.Upstream == "" || d.Ours != r.Model {
+					t.Errorf("%s: a model deviation names setting \"model\", upstream's model, and ours as the entry's model %q, got %+v", r.ID, r.Model, d)
+				}
 			default:
-				t.Errorf("%s: %s has kind %q, want flag, env, mod or config", r.ID, d.Setting, d.Kind)
+				t.Errorf("%s: %s has kind %q, want flag, env, mod, config or model", r.ID, d.Setting, d.Kind)
 			}
 		}
 	}

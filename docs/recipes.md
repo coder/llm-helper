@@ -247,6 +247,20 @@ Upstream computes that default from `ABLIT` rather than writing it as a literal,
 The repository is gated, so the Hugging Face token on each node must belong to an account that accepted the terms on the model's page.
 The two checkpoints serve under the same model name, so swapping one for the other keeps the Coder model entry.
 
+Two recipes shard across four DGX Sparks, TP=4, on one 200G switch with RoCE on both halves of each node's QSFP port.
+
+| id                           | source                            | KV tokens | concurrency | load  |
+| ---------------------------- | --------------------------------- | --------- | ----------- | ----- |
+| `deepseek-v4.1-flash-4spark` | `eugr/spark-vllm-docker@56c1c3ab` | 8,391,311 | 64.02x      | 296 s |
+| `inkling-2-small-4spark`     | the model card, `manual`          | 187,875   | 1.64x       | 656 s |
+
+`deepseek-v4.1-flash-4spark` serves the newer `DeepSeek-V4.1-Flash-1017` checkpoint of upstream's model and declares it as a `model` deviation.
+It keeps upstream's DSpark speculative decoding and turns B12X kernel autotuning off, because the first start would tune for about 10 hours.
+Each node needs about 510 GB of disk for the checkpoint.
+
+`inkling-2-small-4spark` serves the 393.5 GB NVFP4 checkpoint, which needs all four nodes and leaves about 17.6 GiB a node for the KV cache.
+Its numbers come from eugr's `launch-cluster.sh` with the same image, flags and env, not from `recipes launch`.
+
 On an engine other than vLLM, a profile's `MAX_MODEL_LEN` is the only local override, passed as the engine's own context flag.
 The other knobs are vLLM's flags.
 
@@ -286,6 +300,7 @@ A recipe says:
 | `manual`      | nothing machine-readable                        | not checked, and counted as such                              |
 
 A deviation's `kind` is `flag`, `env`, `mod`, or `config` for a launcher key in an `env-sh` file, named as that file names it.
+A `model` deviation, with the setting `model`, says the recipe serves a different checkpoint than upstream names, and `recipediff` then still checks the rest of the file.
 An upstream in a new layout needs a reader in `tools/recipediff` and a copy of the upstream file as its fixture; until then, cite it as `manual`.
 
 A recipe measured on your own hardware can stay local: put its file under `~/.config/vllm-helper/recipes.d/`, in the same shape and named the same way as a file in `catalogue/recipes/`.

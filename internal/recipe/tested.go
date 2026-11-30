@@ -129,11 +129,17 @@ type Deviation struct {
 //
 // A config deviation is a key in an env-sh upstream's config file, named as
 // that file names it: such a file sets most flags through its own keys.
+//
+// A model deviation has the setting "model" and says the entry serves a
+// different checkpoint of the same model than upstream names, such as a
+// newer dated release. Without it, a recipe that keeps every other setting
+// of its upstream could not cite that upstream at all.
 const (
 	DeviationFlag   = "flag"
 	DeviationEnv    = "env"
 	DeviationMod    = "mod"
 	DeviationConfig = "config"
+	DeviationModel  = "model"
 )
 
 // Change renders the move for display. An absent side is a drop or an

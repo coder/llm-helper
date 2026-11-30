@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "id": "inkling-2-small-4spark",
+  "display_name": "Inkling 2 Small",
+  "model": "thinkingmachines/Inkling-2-Small",
+  "topology": "shard",
+  "nodes": 4,
+  "image": "eugr/spark-vllm@sha256:df8372b066efab7a99b92ee33b074503bb3da73a069851c9e40a042d325e4b83",
+  "port": 8001,
+  "source": {
+    "repo": "huggingface.co/thinkingmachines/Inkling-2-Small",
+    "path": "README.md",
+    "commit": "885d78bfca61a7e9a498e33cfa7ad35850533b8c",
+    "license": "Apache-2.0",
+    "format": "manual"
+  },
+  "args": [
+    "--revision",
+    "885d78bfca61a7e9a498e33cfa7ad35850533b8c",
+    "--tensor-parallel-size",
+    "4",
+    "--trust-remote-code",
+    "--gpu-memory-utilization",
+    "0.90",
+    "--max-model-len",
+    "114688",
+    "--max-num-seqs",
+    "16",
+    "--reasoning-parser",
+    "inkling",
+    "--enable-auto-tool-choice",
+    "--tool-call-parser",
+    "inkling",
+    "--enable-prefix-caching",
+    "--compilation-config",
+    "{\"cudagraph_mode\":\"PIECEWISE\"}"
+  ],
+  "env": {
+    "VLLM_USE_BREAKABLE_CUDAGRAPH": "0",
+    "HF_HUB_OFFLINE": "1",
+    "NCCL_IGNORE_CPU_AFFINITY": "1",
+    "NCCL_IB_DISABLE": "0",
+    "NCCL_IB_HCA": "$IB_IF",
+    "NCCL_SOCKET_IFNAME": "$IFACE_NAME",
+    "GLOO_SOCKET_IFNAME": "$IFACE_NAME",
+    "TP_SOCKET_IFNAME": "$IFACE_NAME",
+    "UCX_NET_DEVICES": "$IFACE_NAME",
+    "MN_IF_NAME": "$IFACE_NAME",
+    "OMPI_MCA_btl_tcp_if_include": "$IFACE_NAME",
+    "VLLM_HOST_IP": "$NODE_IP"
+  },
+  "verified": {
+    "date": "2026-11-29",
+    "hardware": "dgx_spark_gb10 x4",
+    "driver": "580.178.04 on two nodes, 580.159.03 on two",
+    "vllm_version": "0.34.1rc1.dev358+g65ab36aad.d20261129",
+    "load_seconds": 656,
+    "context": 114688,
+    "kv_tokens": 187875,
+    "concurrency": 1.64,
+    "smoke": "tool call ok; single stream 28 tok/s (35.8 ms per token), 100.2 tok/s total at 16 streams, 32,768-token prompt read in 13.2 s",
+    "notes": [
+      "Measured with eugr/spark-vllm-docker's launch-cluster.sh at 56c1c3ab150fa0dd1baaa9d4cf278b1ab69f6704 (vLLM multiprocessing backend, no Ray), with this image, these flags and this env, and its mods/drop-caches mod; the recipes launch path itself was not run.",
+      "The NVFP4 checkpoint is 393.5 GB. The weights take 91.6 GiB of each GB10, which leaves about 17.6 GiB a box for the KV cache. It does not fit on fewer than four.",
+      "vLLM main picks the NVFP4 quantization from hf_quant_config.json and needs no patch on SM121 since the Inkling 2 merge of 2026-11-18 (vllm-project/vllm#67325).",
+      "With VLLM_USE_BREAKABLE_CUDAGRAPH=0 vLLM finds no compiled submodule and resolves cudagraph_mode to NONE. Breakable CUDA graphs (=1) halved single-stream speed, 28 to 14 tok/s, for no gain in KV cache.",
+      "Weight loading is about 10 minutes of the start (599 s); the rest is profiling and KV setup.",
+      "Agent bench (coder/solstice method, doc-check reviews): interactive limit 1 review; turns per hour stop growing at 2 reviews, at 360."
+    ]
+  }
+}

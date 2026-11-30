@@ -77,6 +77,14 @@ the fact.
   message.
 - `glm-5.3-flash-tf-ablit-2spark` recipe: the GLM-5.3 Flash TensorFold launch
   across two DGX Sparks with the abliterated checkpoint, thinking kept on.
+- `deepseek-v4.1-flash-4spark` recipe: DeepSeek V4.1 Flash (the 1017
+  checkpoint) sharded TP=4 across four DGX Sparks with DSpark speculative
+  decoding, at 131072 context.
+- `inkling-2-small-4spark` recipe: Inkling 2 Small (NVFP4) sharded TP=4
+  across four DGX Sparks, at 114688 context.
+- A recipe can declare a `model` deviation when it serves a different
+  checkpoint than its upstream names, and `recipediff` still compares the
+  rest of the upstream file.
 - Several models at once: every running model is an instance with its own
   port, service and log. `llm-helper up <profile>` starts one next to the
   others on the next free port from `PORT` (or `--port`), after checking it

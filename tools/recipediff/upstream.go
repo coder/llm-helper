@@ -29,11 +29,19 @@ var readers = map[string]reader{
 	"env-sh": func(b []byte) (upstream, error) { return parseEnvSh(b), nil },
 }
 
+// mismatch accepts a different model only when the entry declares exactly
+// that move, so a recipe can serve a newer checkpoint of upstream's model
+// and still have every other setting checked against upstream.
 func (r eugrRecipe) mismatch(e entry) string {
-	if r.Model != e.Model {
-		return "that file serves " + r.Model
+	if r.Model == e.Model {
+		return ""
 	}
-	return ""
+	for _, d := range e.Source.Deviations {
+		if d.Kind == "model" && d.Setting == "model" && d.Upstream == r.Model && d.Ours == e.Model {
+			return ""
+		}
+	}
+	return "that file serves " + r.Model
 }
 
 func (r eugrRecipe) findings(e entry) []finding { return compare(e, r) }
