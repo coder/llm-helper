@@ -77,6 +77,8 @@ the fact.
   message.
 - `glm-5.3-flash-tf-ablit-2spark` recipe: the GLM-5.3 Flash TensorFold launch
   across two DGX Sparks with the abliterated checkpoint, thinking kept on.
+- `glm-5.3-flash-tf-uncensored-2spark` recipe: the same launch serving
+  neko-legends' EXL3 encode of the uncensored GLM-5.3 Flash weights.
 - Several models at once: every running model is an instance with its own
   port, service and log. `llm-helper up <profile>` starts one next to the
   others on the next free port from `PORT` (or `--port`), after checking it

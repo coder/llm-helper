@@ -247,6 +247,12 @@ Upstream computes that default from `ABLIT` rather than writing it as a literal,
 The repository is gated, so the Hugging Face token on each node must belong to an account that accepted the terms on the model's page.
 The two checkpoints serve under the same model name, so swapping one for the other keeps the Coder model entry.
 
+`glm-5.3-flash-tf-uncensored-2spark` is the same launch serving `neko-legends/GLM-5.3-Flash-Uncensored-EXL3`, an EXL3 encode of uncensored GLM-5.3 Flash weights with the base checkpoint's tensors and chat template.
+It keeps upstream's thinking default, which is on for any checkpoint but the Ablit one.
+Upstream's `config.sh` pins no revision of this checkpoint, so `recipediff` reports the entry as a wrong source; the swap is the declared `MODEL_ID` deviation.
+The DFlash2 drafter was trained on the base weights and accepts fewer of its drafts here, so one request decodes at about 70% of the base checkpoint's speed.
+This repository is gated too, and also serves as `GLM-5.3-Flash-EXL3`, so it keeps the same Coder model entry.
+
 On an engine other than vLLM, a profile's `MAX_MODEL_LEN` is the only local override, passed as the engine's own context flag.
 The other knobs are vLLM's flags.
 
